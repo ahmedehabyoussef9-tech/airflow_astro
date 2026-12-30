@@ -1,6 +1,9 @@
 from airflow import DAG
 from datetime import datetime, timedelta
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+from airflow.models import Variable
+
+
 
 with DAG(
     dag_id="my_first_dag",
@@ -11,6 +14,8 @@ with DAG(
     dagrun_timeout=timedelta(minutes=45),
     tags=["sales", "daily"]
 ) as dag:
+
+
 
     create_table = SQLExecuteQueryOperator(
         task_id="create_table",
@@ -25,4 +30,17 @@ with DAG(
         sql='sql/insert.sql'
     )
 
-    create_table >> insert_values
+
+
+
+    select_values=SQLExecuteQueryOperator(
+        task_id="select_values",
+        conn_id="postgres_conn",
+        sql=''' select * from customers where birth_date between %(start_date)s and %(end_date)s''',
+        parameters={
+            "start_date" : "{{var.value.start_date}}" , "end_date" : "{{var.value.end_date}}"
+        }
+    )
+
+
+    create_table >> insert_values >> select_values
